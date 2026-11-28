@@ -7,6 +7,9 @@ ground station for live telemetry, gain tuning and step-response measurement.
 - **Firmware:** PlatformIO / Arduino, 250 Hz control loop
 - **Ground station:** Python, PySide6 + pyqtgraph, talks to the ESP32 over USB serial
 
+![Ground station during a +15° step test](docs/ground-station.png)
+<sub>Ground station during a +15° step test. The plotted data is **simulated**: PID control has not yet been run on the physical rig.</sub>
+
 > The user interface and code comments are in Turkish.
 
 ## Status
