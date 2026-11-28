@@ -1,0 +1,14 @@
+# PlatformIO
+.pio
+.vscode/.browse*
+.vscode/c_cpp_properties.json
+.vscode/launch.json
+
+# Python
+.venv/
+gui/.venv/
+__pycache__/
+
+# Kayitlar ve macOS
+kayitlar/
+.DS_Store
