@@ -15,6 +15,7 @@ static Durum durum = KILITLI;
 static Ariza ariza = A_YOK;
 
 static float kp = KP_VARSAYILAN, ki = KI_VARSAYILAN, kd = KD_VARSAYILAN;
+static bool kalibrasyonGecerli = false;
 static float seviyeOfs = 0;              // yatay sifir ofseti (kalibrasyonla kaydedilir)
 static float aci = 0, hiz = 0;
 static bool aciHazir = false;
@@ -115,6 +116,7 @@ static void komutIsle(char *s) {
     if (!imuKalibre(ort)) return cevap(k, "duzenek hareketli veya sensor okunmuyor");
     seviyeOfs = ort;
     pref.putFloat("ofs", seviyeOfs); pref.putFloat("gofs", imuGyroOfset());
+    pref.putUChar("montaj", imuMontajKodu());   // kalibrasyon bu montaj yonune ait
     aciHazir = false; imuHataSay = 0;           // filtre yeniden baslar
     if (durum == ARIZA && ariza == A_IMU) { durum = KILITLI; ariza = A_YOK; }
     tPrev = micros();
@@ -155,16 +157,20 @@ void setup() {
   kp = pref.getFloat("kp", KP_VARSAYILAN);
   ki = pref.getFloat("ki", KI_VARSAYILAN);
   kd = pref.getFloat("kd", KD_VARSAYILAN);
-  seviyeOfs = pref.getFloat("ofs", 0);
+  // Kayitli kalibrasyon baska bir montaj yonunde yapildiysa gecersizdir
+  kalibrasyonGecerli = pref.getUChar("montaj", 255) == imuMontajKodu();
+  seviyeOfs = kalibrasyonGecerli ? pref.getFloat("ofs", 0) : 0;
 
   delay(200);
   Serial.println("I,PID test duzenegi basliyor");
   if (!escTamam) Serial.println("I,HATA: ESC sinyali baslatilamadi");
+  if (!kalibrasyonGecerli)
+    Serial.println("I,Montaj yonu degisti veya kalibrasyon yok: kol yatayken IMU kalibrasyonu yapin");
   float ort;
   if (!imuBaslat()) {
     arizaVer(A_IMU);
   } else if (!imuKalibre(ort)) {                // acilista sadece gyro ofseti alinir
-    imuGyroOfsetAyarla(pref.getFloat("gofs", 0));
+    imuGyroOfsetAyarla(kalibrasyonGecerli ? pref.getFloat("gofs", 0) : 0);
     Serial.println("I,Gyro kalibrasyonu yapilamadi (hareket?), kayitli ofset kullaniliyor");
   }
   kazancGonder();

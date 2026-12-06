@@ -25,6 +25,16 @@
 #define FILTRE_A      0.98f  // tamamlayici filtre: gyro agirligi
 #define IMU_HATA_LIMIT 10    // ard arda bu kadar okuma hatasi -> ARIZA (IMU yok)
 
+// ---------- MPU6050 montaj yonu ----------
+// MONTAJ_B: kolun pivot ekseni kartin X ekseni boyunca (ilk kullanilan yon).
+// MONTAJ_A: kart, ustten bakinca Z ekseni etrafinda 90 derece dondurulmus; pivot ekseni kartin Y ekseni boyunca.
+#define MONTAJ_A      0
+#define MONTAJ_B      1
+#define IMU_MONTAJ    MONTAJ_A
+// Kart 90 derece hangi yone dondurulduyse aci isareti ona gore degisir. Kolun SAG tarafi
+// asagi inince aci Montaj B'deki ile ayni isarette degilse -1 yap. (Aci ve gyro birlikte cevrilir.)
+#define IMU_ACI_YON   1
+
 // ---------- PID ----------
 #define HEDEF_SINIR   15.0f  // hedef aci +-15 derece
 #define PID_CIKIS_SINIR 30.0f // PID duzeltmesi en fazla +-%30

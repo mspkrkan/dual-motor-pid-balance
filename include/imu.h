@@ -13,3 +13,6 @@ bool imuKalibre(float &ortRoll);
 
 float imuGyroOfset();
 void imuGyroOfsetAyarla(float ofs);
+
+// config.h'deki montaj yonu + isaret. Kayitli kalibrasyon baska montajda yapildiysa kullanilmaz.
+uint8_t imuMontajKodu();

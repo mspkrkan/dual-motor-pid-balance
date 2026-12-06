@@ -49,6 +49,12 @@ pio run -t upload
 ```
 Pin assignments and limits are in [include/config.h](include/config.h).
 
+**IMU mounting.** Set `IMU_MONTAJ` in [include/config.h](include/config.h) to match how the MPU6050 sits on the arm:
+`MONTAJ_B` when the pivot runs along the board's X axis, `MONTAJ_A` when the board is turned 90° about Z so the
+pivot runs along its Y axis. If the angle sign comes out reversed, set `IMU_ACI_YON` to `-1`. A saved calibration
+is tied to the mounting it was made in; after changing it the firmware ignores the old offsets and asks for a new
+IMU calibration.
+
 ### Ground station (macOS)
 Double-click [gui/calistir.command](gui/calistir.command). On first run it creates a virtual
 environment in `~/.venvs/pid_drone_fc` and installs [gui/requirements.txt](gui/requirements.txt).
