@@ -64,7 +64,8 @@ Close any serial monitor first: only one program can hold the port.
 ## First power-up checklist (props OFF)
 1. Upload, connect from the ground station. State should read KİLİTLİ (disarmed) and the angle should update.
 2. Hold the arm level and run IMU calibration.
-3. Motor tab: spin each motor on its own; confirm the correct motor and direction.
+3. Motor tab: if the motors only start at high throttle, run the ESC throttle calibration wizard.
+   Then spin each motor on its own and confirm the correct motor and direction.
 4. Arm, add a little throttle, tilt the arm by hand: the side that drops must speed up.
    If it is the other way round, set `KARISIM_YON` to `-1` in [include/config.h](include/config.h).
 5. Only then fit the propellers.
@@ -73,7 +74,7 @@ Close any serial monitor first: only one program can hold the port.
 
 ESP32 → PC
 - `D,time_ms,target,angle,rate,left,right,P,I,D,state,fault,loop_hz,base_throttle` at 50 Hz
-  - state: 0 disarmed, 1 active, 2 fault, 3 motor test
+  - state: 0 disarmed, 1 active, 2 fault, 3 motor test, 4 ESC calibration
   - fault: 0 none, 1 IMU missing, 2 link lost, 3 angle limit exceeded
 - `G,kp,ki,kd` current gains
 - `A,command,OK` or `A,command,HATA,reason` command reply
@@ -91,6 +92,7 @@ PC → ESP32
 | `SAVE` / `GET` | Save gains to flash / read them |
 | `CAL` | Gyro offset + level zero, saved to flash |
 | `TEST L x` / `TEST R x` / `TEST 0` | Prop-less single-motor test, max 20 % |
+| `ESCCAL MAX` / `ESCCAL MIN` / `ESCCAL BITIR` | ESC throttle-range calibration (props off; start with ESCs unpowered). Times out after 60 s |
 
 ## Notes
 - **ESP32Servo was replaced by MCPWM.** With Arduino-ESP32 3.x, each LEDC write waits for the next
