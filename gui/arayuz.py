@@ -34,19 +34,21 @@ VERI_YOK_S = 0.5
 OK_HIZI = 30.0          # klavye oklariyla hedef aci degisim hizi, derece/s
 KAYIT_DIZINI = Path(__file__).resolve().parent.parent / "kayitlar"
 
-KILITLI, AKTIF, ARIZA_D, TEST = 0, 1, 2, 3
-DURUM = {None: "BAĞLI DEĞİL", KILITLI: "KİLİTLİ", AKTIF: "AKTİF", ARIZA_D: "ARIZA", TEST: "TEST"}
+KILITLI, AKTIF, ARIZA_D, TEST, ESC_KAL = 0, 1, 2, 3, 4
+DURUM = {None: "BAĞLI DEĞİL", KILITLI: "KİLİTLİ", AKTIF: "AKTİF", ARIZA_D: "ARIZA", TEST: "TEST",
+         ESC_KAL: "ESC KAL."}
 DURUM_ACIKLAMA = {None: "karta bağlanın", KILITLI: "motorlar kapalı", AKTIF: "kontrol döngüsü çalışıyor",
-                  TEST: "motor testi"}
+                  TEST: "motor testi", ESC_KAL: "ESC gaz kalibrasyonu"}
 ARIZA = {0: "", 1: "IMU yok", 2: "bağlantı koptu", 3: "açı sınırı aşıldı (±35°)"}
 # durum: (yazi, kenar, zemin)
 DURUM_RENK = {None: ("#94a3b8", "#334155", "#151a21"), KILITLI: ("#cbd5e1", "#334155", "#151a21"),
               AKTIF: (T.YESIL_ACIK, "#166534", "#0d2016"), ARIZA_D: (T.KIRMIZI_ACIK, "#b91c1c", "#2a0f12"),
-              TEST: (T.AMBER, "#b45309", "#271a07")}
+              TEST: (T.AMBER, "#b45309", "#271a07"), ESC_KAL: (T.AMBER, "#b45309", "#271a07")}
 
 KOMUT_AD = {"ARM": "Kilit açıldı", "DISARM": "Kilitlendi", "STOP": "Acil durdurma", "PID": "PID uygulandı",
-            "SAVE": "Karta kaydedildi", "CAL": "IMU kalibrasyonu", "TEST": "Motor testi", "THR": "Gaz"}
-NEDEN = {"once DISARM": "önce kilitleyin", "gaz %0 olmali": "taban gaz %0 olmalı",
+            "SAVE": "Karta kaydedildi", "CAL": "IMU kalibrasyonu", "TEST": "Motor testi", "THR": "Gaz",
+            "ESCCAL": "ESC kalibrasyonu"}
+NEDEN = {"kalibrasyon baslamadi": "kalibrasyon başlamadı", "once DISARM": "önce kilitleyin", "gaz %0 olmali": "taban gaz %0 olmalı",
          "IMU okunmuyor": "IMU okunmuyor", "aci sinir disinda": "açı ±35° dışında",
          "ESC sinyali yok": "ESC sinyali yok", "AKTIF degil": "kilit açık değil",
          "IMU hala yok": "IMU hâlâ okunmuyor", "sadece KILITLI iken": "yalnızca KİLİTLİ iken",
@@ -629,6 +631,14 @@ class AnaPencere(QMainWindow):
         v.addLayout(h)
         v.addWidget(soluk("Düğme basılı tutulduğu sürece motor döner. Doğru motorun ve doğru yönün "
                           f"döndüğünü kontrol edin. En fazla %{TEST_GAZ_MAX}."))
+        v.addSpacing(6)
+        self.esc_kal_btn = QPushButton("ESC gaz kalibrasyonu")
+        self.esc_kal_btn.setMinimumHeight(40)
+        self.esc_kal_btn.setFocusPolicy(Qt.NoFocus)
+        self.esc_kal_btn.clicked.connect(self._esc_kalibrasyonu)
+        v.addWidget(self.esc_kal_btn)
+        v.addWidget(soluk("ESC'lere 1000–2000 µs aralığını öğretir; motor düşük gazda dönmeye başlamıyorsa "
+                          "yapılır. İki ESC birlikte kalibre edilir."))
         v.addStretch()
         return w
 
@@ -653,7 +663,7 @@ class AnaPencere(QMainWindow):
         notr = ("#e2e8f0", "#475569", "#1b222b")
         metin, renk = {None: ("KİLİDİ AÇ", None), KILITLI: ("KİLİDİ AÇ", (T.YESIL_ACIK, "#166534", "#0d2016")),
                        AKTIF: ("KİLİTLE", notr), ARIZA_D: ("ARIZAYI SIFIRLA", (T.AMBER, "#b45309", "#271a07")),
-                       TEST: ("KİLİTLE", notr)}[d]
+                       TEST: ("KİLİTLE", notr), ESC_KAL: ("KİLİTLE", notr)}[d]
         self.arm_btn.setText(metin)
         self.arm_btn.setEnabled(d is not None)
         self.arm_btn.setStyleSheet(_renkli_dugme(*(renk or ("#4b5563", "#1c222a", T.KART))))
@@ -674,13 +684,14 @@ class AnaPencere(QMainWindow):
         test_acik = d in (KILITLI, TEST) and self.pervane_chk.isChecked()
         self.test_sol.setEnabled(test_acik)
         self.test_sag.setEnabled(test_acik)
+        self.esc_kal_btn.setEnabled(d == KILITLI and self.pervane_chk.isChecked())
         calisiyor = self.adim is not None
         for b, metin in ((self.test_arti, "Test +15°"), (self.test_eksi, "Test −15°"),
                          (self.tam_test_btn, "Tam test: 0 → +15 → 0 → −15 → 0")):
             b.setEnabled(aktif or calisiyor)
             b.setText("İptal" if calisiyor else metin)
         self.kayit_btn.setEnabled(bagli or self.kayit is not None)
-        self.kapali_yazi["motor"].setVisible(d not in (AKTIF, TEST))
+        self.kapali_yazi["motor"].setVisible(d not in (AKTIF, TEST, ESC_KAL))
 
         # baglanti hapi
         self.port_kutu.setVisible(not bagli)
@@ -954,6 +965,61 @@ class AnaPencere(QMainWindow):
         if c == QMessageBox.Yes:
             self.seri.gonder("CAL")
             self._log("IMU kalibrasyonu yapılıyor (~1 s)…")
+
+    def _sor(self, baslik, metin, tamam, iptal=True):
+        k = QMessageBox(self)
+        k.setWindowTitle(baslik)
+        k.setText(metin)
+        d = k.addButton(tamam, QMessageBox.AcceptRole)
+        if iptal:
+            k.addButton("İptal", QMessageBox.RejectRole)
+        k.exec()
+        return k.clickedButton() is d
+
+    def _durum_bekle(self, istenen, sure_s):
+        bitis = time.monotonic() + sure_s
+        while time.monotonic() < bitis:
+            QApplication.processEvents()
+            if self.durum == istenen:
+                return True
+            time.sleep(0.02)
+        return False
+
+    def _esc_kalibrasyonu(self):
+        """ESC gaz araligi kalibrasyonu: enerjisizken tam gaz -> enerji ver, iki bip -> en dusuk -> onay bibi."""
+        if self.durum != KILITLI:
+            return
+        if not self._sor("ESC kalibrasyonu (1/3)",
+                         "Pervaneler SÖKÜLÜ olmalı.\n\n"
+                         "Şimdi ESC'lerin enerjisini KESİN: güç kaynağını kapatın veya T-plug'ı çıkarın. "
+                         "ESP32 USB'ye bağlı kalsın.\n\n"
+                         "Bir sonraki adımda ESP32 TAM GAZ sinyali verecek. ESC'lerde enerji varken devam ederseniz "
+                         "motorlar tam devirde döner.",
+                         "Enerji kesildi, devam"):
+            return
+        self.seri.gonder("ESCCAL MAX")
+        if not self._durum_bekle(ESC_KAL, 1.5):
+            self._log("ESC kalibrasyonu başlamadı", T.KIRMIZI_ACIK)
+            return
+        self._log("ESC kalibrasyonu: tam gaz sinyali veriliyor", T.AMBER)
+        if not self._sor("ESC kalibrasyonu (2/3)",
+                         "ESP32 şu an TAM GAZ sinyali veriyor.\n\n"
+                         "Şimdi ESC'lere enerji verin. ESC'ler açılış sesini, ardından yaklaşık 2 saniye içinde "
+                         "İKİ KISA BİP çalacak: tam gaz değeri kaydedildi.\n\n"
+                         "İki bipi duyar duymaz Devam'a basın. Uzun beklerseniz ESC kendi ayar menüsüne girebilir; "
+                         "o durumda İptal'e basıp ESC'lerin enerjisini kesin.",
+                         "İki bipi duydum, devam"):
+            self.seri.gonder("ESCCAL BITIR")
+            self._log("ESC kalibrasyonu iptal edildi; sinyal en düşükte", T.AMBER)
+            return
+        self.seri.gonder("ESCCAL MIN")
+        self._sor("ESC kalibrasyonu (3/3)",
+                  "ESP32 şimdi EN DÜŞÜK sinyali veriyor.\n\n"
+                  "ESC'ler hücre sayısı kadar bip ve ardından uzun bir onay bibi çalmalı. Kalibrasyon tamam.\n\n"
+                  "Bitir'e basın, sonra Motor testinde motorların %1–5 civarında dönmeye başladığını kontrol edin.",
+                  "Bitir", iptal=False)
+        self.seri.gonder("ESCCAL BITIR")
+        self._log("ESC kalibrasyonu bitti", T.YESIL_ACIK)
 
     # ================================================================ adim testi
     def _adim_tikla(self, yonler):

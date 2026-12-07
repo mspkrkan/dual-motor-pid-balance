@@ -18,6 +18,7 @@
 #define GAZ_RAMPA     40.0f  // taban gaz en fazla bu kadar %/s degisir (ani sicrama olmasin)
 #define ROLANTI_ESIK  1.0f   // taban gaz bunun altindaysa motorlar duruk, PID calismaz
 #define TEST_GAZ_MAX  20.0f  // test modunda (pervanesiz) en fazla gaz %
+#define ESC_KAL_SURE_MS 60000 // ESC kalibrasyonu en fazla bu kadar acik kalir, sonra sinyal en dusuge iner
 
 // ---------- MPU6050 ----------
 #define MPU_ADDR      0x68   // AD0 bos

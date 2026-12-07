@@ -6,7 +6,7 @@
 #include "imu.h"
 #include "esc.h"
 
-enum Durum : uint8_t { KILITLI = 0, AKTIF = 1, ARIZA = 2, TEST = 3 };
+enum Durum : uint8_t { KILITLI = 0, AKTIF = 1, ARIZA = 2, TEST = 3, ESC_KAL = 4 };
 enum Ariza : uint8_t { A_YOK = 0, A_IMU = 1, A_BAGLANTI = 2, A_ACI = 3 };
 
 static Preferences pref;
@@ -26,6 +26,8 @@ static float gazIstek = 0, tabanGaz = 0; // % (tabanGaz rampali)
 static float pT = 0, iT = 0, dT = 0;     // PID katkilari, %
 static float mSol = 0, mSag = 0;         // motor komutu, %
 static char testMotor = 0;               // 'L', 'R' veya 0
+static uint32_t escKalUs = ESC_MIN_US;   // ESC kalibrasyonunda iki ESC'ye giden ham sinyal
+static uint32_t escKalBasla = 0;
 static float testGaz = 0;
 
 static bool escTamam = false;
@@ -109,7 +111,7 @@ static void komutIsle(char *s) {
   }
   if (!strcmp(k, "GET")) { kazancGonder(); return; }
   if (!strcmp(k, "CAL")) {
-    if (durum == AKTIF || durum == TEST) return cevap(k, "once DISARM");
+    if (durum != KILITLI && durum != ARIZA) return cevap(k, "once DISARM");
     hepsiniSifirla();
     float ort;
     if (!imuBaslat())     return cevap(k, "MPU6050 yanit vermiyor");
@@ -129,6 +131,20 @@ static void komutIsle(char *s) {
     float g = a2 ? constrain(atof(a2), 0.0f, TEST_GAZ_MAX) : 0;
     if ((m != 'L' && m != 'R') || g <= 0) { durum = KILITLI; hepsiniSifirla(); return cevap(k); }
     testMotor = m; testGaz = g; durum = TEST;
+    return cevap(k);
+  }
+  if (!strcmp(k, "ESCCAL") && a1) {
+    // ESC gaz araligi kalibrasyonu. Sira: MAX (ESC'ler enerjisizken) -> enerji ver, bip -> MIN -> BITIR.
+    if (!strcmp(a1, "MAX")) {
+      if (durum != KILITLI) return cevap(k, "sadece KILITLI iken");
+      if (!escTamam)        return cevap(k, "ESC sinyali yok");
+      hepsiniSifirla();
+      durum = ESC_KAL; escKalUs = ESC_MAX_US; escKalBasla = millis();
+      return cevap(k);
+    }
+    if (durum != ESC_KAL) return cevap(k, "kalibrasyon baslamadi");
+    if (!strcmp(a1, "MIN")) { escKalUs = ESC_MIN_US; return cevap(k); }
+    durum = KILITLI; hepsiniSifirla();          // BITIR veya baska bir sey: en dusuk sinyal, kilitli
     return cevap(k);
   }
   cevap(k, "bilinmeyen komut");
@@ -181,8 +197,12 @@ void setup() {
 void loop() {
   seriOku();
 
-  if ((durum == AKTIF || durum == TEST) && millis() - sonSinyalMs > SINYAL_ZAMAN_ASIMI_MS)
+  if ((durum == AKTIF || durum == TEST || durum == ESC_KAL) && millis() - sonSinyalMs > SINYAL_ZAMAN_ASIMI_MS)
     arizaVer(A_BAGLANTI);
+  if (durum == ESC_KAL && millis() - escKalBasla > ESC_KAL_SURE_MS) {   // unutulursa
+    durum = KILITLI; hepsiniSifirla();
+    Serial.println("I,ESC kalibrasyonu zaman asimi: sinyal en dusuge alindi");
+  }
 
   const uint32_t periyot = 1000000UL / DONGU_HZ;
   uint32_t t = micros();
@@ -222,6 +242,9 @@ void loop() {
     }
   } else if (durum == TEST) {
     motorYaz(testMotor == 'L' ? testGaz : 0, testMotor == 'R' ? testGaz : 0);
+  } else if (durum == ESC_KAL) {
+    escYaz(escKalUs, escKalUs);                 // %70 siniri bilerek atlanir: ESC'ye tam araligi ogretiyoruz
+    mSol = mSag = (escKalUs - ESC_MIN_US) * 100.0f / (ESC_MAX_US - ESC_MIN_US);
   } else {
     motorDurdur();
   }
