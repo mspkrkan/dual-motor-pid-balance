@@ -12,7 +12,7 @@
 // ---------- ESC ----------
 #define ESC_MIN_US    1000   // durma
 #define ESC_MAX_US    2000   // tam gaz
-#define ESC_HZ        50     // ESC sinyal frekansi. ESC'n destekliyorsa 400'e cikarilabilir.
+#define ESC_HZ        400    // ESC sinyal frekansi (50 Hz = 20 ms gecikme; 400 Hz = 2,5 ms)
 #define GAZ_SINIR     0.70f  // 3S: yazilimda en fazla %70
 #define GAZ_MAX_YUZDE (GAZ_SINIR * 100.0f)
 #define GAZ_RAMPA     40.0f  // taban gaz en fazla bu kadar %/s degisir (ani sicrama olmasin)
