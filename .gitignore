@@ -12,3 +12,6 @@ __pycache__/
 # Kayitlar ve macOS
 kayitlar/
 .DS_Store
+
+# Koke kaydedilmis eski kayitlar
+/kayit_*.csv

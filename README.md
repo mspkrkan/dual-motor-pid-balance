@@ -5,10 +5,10 @@ ground station for live telemetry, gain tuning and step-response measurement.
 
 - **Hardware:** ESP32 DevKit, MPU6050 IMU, 2× ESC + A2212 brushless motors, 3S LiPo
 - **Firmware:** PlatformIO / Arduino, 250 Hz control loop
-- **Ground station:** Python, PySide6 + pyqtgraph, talks to the ESP32 over USB serial
+- **Ground station:** Python, PySide6 + pyqtgraph, talks to the ESP32 over USB serial or Wi-Fi
 
 ![Ground station during a +15° step test](docs/ground-station.png)
-<sub>Ground station during a +15° step test. The plotted data is **simulated**: PID control has not yet been run on the physical rig.</sub>
+<sub>Ground station during a +15° step test. This screenshot uses **simulated** data.</sub>
 
 > The user interface and code comments are in Turkish.
 
@@ -17,8 +17,9 @@ ground station for live telemetry, gain tuning and step-response measurement.
 | Part | State |
 |---|---|
 | MPU6050 roll measurement | Verified on hardware (noise ≈ ±0.05°, no drift) |
-| Serial protocol, safety logic, 250 Hz loop | Verified on hardware (motors not yet driven) |
-| PID control on the physical rig | Not tested yet; waiting for the mechanical platform |
+| Serial protocol, safety logic, 250 Hz loop | Verified on hardware |
+| PID control on the physical rig | Verified on a 2S LiPo; tuned to Kp 0.5 / Ki 0.2 / Kd 0.08 at 20 % base throttle (±15° steps: overshoot under 10 %, steady-state error under 1°) |
+| Wi-Fi link | Implemented and tested against a simulated ESP32; not yet tested on hardware |
 
 ## Features
 
@@ -41,6 +42,10 @@ ground station for live telemetry, gain tuning and step-response measurement.
 - Automatic step test (0 → +15 → 0 → −15 → 0) reporting overshoot, settling time and steady-state error
 - CSV logging (includes the gains in effect), prop-less single-motor test, IMU calibration
 
+## Wiring
+
+![Wiring diagram](docs/wiring-diagram.svg)
+
 ## Getting started
 
 ### Firmware
@@ -61,6 +66,22 @@ environment in `~/.venvs/pid_drone_fc` and installs [gui/requirements.txt](gui/r
 
 Close any serial monitor first: only one program can hold the port.
 
+### Wireless (Wi-Fi)
+The ESP32 opens its own Wi-Fi network (access point, no router needed) and serves the same text protocol
+over TCP at `192.168.4.1:3333`. USB keeps working alongside it.
+
+1. Network name and password are `WIFI_AD` / `WIFI_SIFRE` in [include/config.h](include/config.h)
+   (password: at least 8 characters).
+2. Upload, then join the `PID-Denge` network from the computer.
+3. In the ground station pick **WiFi · PID-Denge** in the port list and connect.
+
+To run without the USB cable, power the ESP32 from one ESC's BEC: its 5 V (red) to `VIN`, ground to `GND`.
+Connect the red wire of **one** BEC only; leave the other ESC's red wire unconnected.
+
+The heartbeat watchdog applies to Wi-Fi exactly as to USB: if the link drops or stalls for 300 ms, the motors
+stop. Network work runs in its own task on core 0, so a slow or lost connection never delays the control loop;
+when the send buffer is full, telemetry lines are dropped instead.
+
 ## First power-up checklist (props OFF)
 1. Upload, connect from the ground station. State should read KİLİTLİ (disarmed) and the angle should update.
 2. Hold the arm level and run IMU calibration.
@@ -70,7 +91,7 @@ Close any serial monitor first: only one program can hold the port.
    If it is the other way round, set `KARISIM_YON` to `-1` in [include/config.h](include/config.h).
 5. Only then fit the propellers.
 
-## Serial protocol (USB, 460800 baud, `\n` line endings)
+## Protocol (USB at 460800 baud or TCP port 3333, `\n` line endings)
 
 ESP32 → PC
 - `D,time_ms,target,angle,rate,left,right,P,I,D,state,fault,loop_hz,base_throttle` at 50 Hz

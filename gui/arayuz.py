@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QButtonGroup, QCh
 import tema as T
 from adim_testi import AdimTesti
 from bilesenler import GazSurgusu, Joystick, SayiKarti, YatisGostergesi, kart, mono, soluk
-from seri import ALANLAR, BAUD, SeriBaglanti
+from seri import ALANLAR, BAUD, WIFI, WIFI_AG, SeriBaglanti, gorunen_ad, port_secenekleri
 
 # Bu sinirlar include/config.h ile ayni. Asil denetim ESP32 tarafinda yapilir.
 GAZ_MAX = 70
@@ -76,8 +76,8 @@ class PortKutusu(QComboBox):
     def showPopup(self):
         secili = self.currentData()
         self.clear()
-        for ad, _ in sorted(SeriBaglanti.portlar(), key=lambda p: "usb" not in p[0].lower()):
-            self.addItem(ad.replace("/dev/", ""), ad)
+        for ad, anahtar in port_secenekleri():
+            self.addItem(ad, anahtar)
         if secili:
             i = self.findData(secili)
             if i >= 0:
@@ -696,7 +696,7 @@ class AnaPencere(QMainWindow):
         # baglanti hapi
         self.port_kutu.setVisible(not bagli)
         self.port_yazi.setVisible(bagli)
-        self.baglanti_yazi.setText(f"· {BAUD} · bağlı")
+        self.baglanti_yazi.setText("· bağlı" if self.seri.kablosuz else f"· {BAUD} · bağlı")
         self.baglanti_yazi.setVisible(bagli)
         self.baglan_btn.setText("Kes" if bagli else "Bağlan")
         self.baglanti_nokta.setStyleSheet(f"background:{T.YESIL if bagli else '#475569'};border-radius:4px")
@@ -727,8 +727,8 @@ class AnaPencere(QMainWindow):
     # ================================================================ baglanti
     def _port_listesini_doldur(self):
         self.port_kutu.clear()
-        for ad, _ in sorted(SeriBaglanti.portlar(), key=lambda p: "usb" not in p[0].lower()):
-            self.port_kutu.addItem(ad.replace("/dev/", ""), ad)
+        for ad, anahtar in port_secenekleri():
+            self.port_kutu.addItem(ad, anahtar)
 
     def _baglan_tikla(self):
         if self.seri.bagli:
@@ -745,12 +745,16 @@ class AnaPencere(QMainWindow):
         try:
             self.seri.baglan(port)
         except (serial.SerialException, OSError) as e:
-            QMessageBox.warning(self, "Bağlanamadı", f"{port} açılamadı:\n{e}\n\nSeri monitör açıksa kapatın.")
+            if port == WIFI:
+                ipucu = (f"Bilgisayarın WiFi ağı olarak \"{WIFI_AG}\" seçili mi ve ESP32 açık mı?")
+            else:
+                ipucu = "Seri monitör açıksa kapatın."
+            QMessageBox.warning(self, "Bağlanamadı", f"{gorunen_ad(port)} açılamadı:\n{e}\n\n{ipucu}")
             return
-        self.port_yazi.setText(port.replace("/dev/", ""))
+        self.port_yazi.setText(gorunen_ad(port))
         self.tampon.clear()
         self.son, self.son_veri, self.durum = {}, None, None
-        self._log(f"{port.replace('/dev/', '')} bağlandı", T.YESIL_ACIK)
+        self._log(f"{gorunen_ad(port)} bağlandı", T.YESIL_ACIK)
         QTimer.singleShot(1500, lambda: self.seri.gonder("GET"))
         self._kontrolleri_guncelle()
 

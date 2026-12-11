@@ -5,6 +5,7 @@
 #include "config.h"
 #include "imu.h"
 #include "esc.h"
+#include "iletisim.h"
 
 enum Durum : uint8_t { KILITLI = 0, AKTIF = 1, ARIZA = 2, TEST = 3, ESC_KAL = 4 };
 enum Ariza : uint8_t { A_YOK = 0, A_IMU = 1, A_BAGLANTI = 2, A_ACI = 3 };
@@ -55,13 +56,13 @@ static void arizaVer(Ariza a) {
   hepsiniSifirla();
   durum = ARIZA; ariza = a;
   static const char *ad[] = {"", "IMU yok", "Baglanti koptu", "Aci siniri asildi"};
-  Serial.printf("I,ARIZA: %s\n", ad[a]);
+  yaz("I,ARIZA: %s\n", ad[a]);
 }
 static bool imuSaglam() { return aciHazir && imuHataSay == 0; }
 
-static void kazancGonder() { Serial.printf("G,%.4f,%.4f,%.4f\n", kp, ki, kd); }
+static void kazancGonder() { yaz("G,%.4f,%.4f,%.4f\n", kp, ki, kd); }
 static void cevap(const char *k, const char *neden = nullptr) {
-  if (neden) Serial.printf("A,%s,HATA,%s\n", k, neden); else Serial.printf("A,%s,OK\n", k);
+  if (neden) yaz("A,%s,HATA,%s\n", k, neden); else yaz("A,%s,OK\n", k);
 }
 
 // ---------------------------------------------------------------- komutlar
@@ -150,22 +151,14 @@ static void komutIsle(char *s) {
   cevap(k, "bilinmeyen komut");
 }
 
-static void seriOku() {
-  static char buf[64]; static uint8_t n = 0; static bool tasti = false;
-  while (Serial.available()) {
-    char c = Serial.read();
-    if (c == '\n' || c == '\r') {
-      if (n && !tasti) { buf[n] = 0; komutIsle(buf); }
-      n = 0; tasti = false;
-    } else if (n < sizeof(buf) - 1) buf[n++] = c;
-    else tasti = true;                          // cok uzun satir: at
-  }
+static void komutlariOku() {
+  char satir[64];
+  while (komutAl(satir, sizeof(satir))) komutIsle(satir);
 }
 
 // ---------------------------------------------------------------- kurulum
 void setup() {
-  Serial.setTxBufferSize(1024);
-  Serial.begin(SERI_BAUD);
+  iletisimBaslat();
 
   escTamam = escBaslat(PIN_ESC_SOL, PIN_ESC_SAG, ESC_HZ, ESC_MIN_US);
 
@@ -178,16 +171,16 @@ void setup() {
   seviyeOfs = kalibrasyonGecerli ? pref.getFloat("ofs", 0) : 0;
 
   delay(200);
-  Serial.println("I,PID test duzenegi basliyor");
-  if (!escTamam) Serial.println("I,HATA: ESC sinyali baslatilamadi");
+  yaz("I,PID test duzenegi basliyor\n");
+  if (!escTamam) yaz("I,HATA: ESC sinyali baslatilamadi\n");
   if (!kalibrasyonGecerli)
-    Serial.println("I,Montaj yonu degisti veya kalibrasyon yok: kol yatayken IMU kalibrasyonu yapin");
+    yaz("I,Montaj yonu degisti veya kalibrasyon yok: kol yatayken IMU kalibrasyonu yapin\n");
   float ort;
   if (!imuBaslat()) {
     arizaVer(A_IMU);
   } else if (!imuKalibre(ort)) {                // acilista sadece gyro ofseti alinir
     imuGyroOfsetAyarla(kalibrasyonGecerli ? pref.getFloat("gofs", 0) : 0);
-    Serial.println("I,Gyro kalibrasyonu yapilamadi (hareket?), kayitli ofset kullaniliyor");
+    yaz("I,Gyro kalibrasyonu yapilamadi (hareket?), kayitli ofset kullaniliyor\n");
   }
   kazancGonder();
   tPrev = micros(); hzBasla = millis();
@@ -195,13 +188,13 @@ void setup() {
 
 // ---------------------------------------------------------------- ana dongu
 void loop() {
-  seriOku();
+  komutlariOku();
 
   if ((durum == AKTIF || durum == TEST || durum == ESC_KAL) && millis() - sonSinyalMs > SINYAL_ZAMAN_ASIMI_MS)
     arizaVer(A_BAGLANTI);
   if (durum == ESC_KAL && millis() - escKalBasla > ESC_KAL_SURE_MS) {   // unutulursa
     durum = KILITLI; hepsiniSifirla();
-    Serial.println("I,ESC kalibrasyonu zaman asimi: sinyal en dusuge alindi");
+    yaz("I,ESC kalibrasyonu zaman asimi: sinyal en dusuge alindi\n");
   }
 
   const uint32_t periyot = 1000000UL / DONGU_HZ;
@@ -255,7 +248,7 @@ void loop() {
   if (++say >= DONGU_HZ / TELEMETRI_HZ) {
     say = 0;
     // D,zaman_ms,hedef,aci,hiz,sol,sag,P,I,D,durum,ariza,hz,taban_gaz
-    Serial.printf("D,%lu,%.2f,%.2f,%.1f,%.1f,%.1f,%.2f,%.2f,%.2f,%u,%u,%lu,%.1f\n",
+    yaz("D,%lu,%.2f,%.2f,%.1f,%.1f,%.1f,%.2f,%.2f,%.2f,%u,%u,%lu,%.1f\n",
                   (unsigned long)millis(), hedef, aci, hiz, mSol, mSag, pT, iT, dT,
                   durum, ariza, (unsigned long)olculenHz, tabanGaz);
   }

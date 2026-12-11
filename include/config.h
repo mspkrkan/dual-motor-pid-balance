@@ -9,6 +9,13 @@
 #define SERI_BAUD     460800 // arayuz ile ayni olmali (gui/seri.py)
 #define TELEMETRI_HZ  50     // ESP32 -> bilgisayar veri hizi
 
+// ---------- Kablosuz (ESP32 kendi WiFi agini acar, arayuz 192.168.4.1:WIFI_PORT'a baglanir) ----------
+#define WIFI_ETKIN    1      // 0: yalnizca USB
+#define WIFI_KANAL    6
+#define WIFI_PORT     3333   // arayuz ile ayni olmali (gui/seri.py)
+#define WIFI_AD       "PID-Denge"
+#define WIFI_SIFRE    "9rj3sh32nh" // en az 8 karakter (WPA2)
+
 // ---------- ESC ----------
 #define ESC_MIN_US    1000   // durma
 #define ESC_MAX_US    2000   // tam gaz

@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2576 1431" width="2576" height="1431" font-family="DejaVu Sans, Helvetica, Arial, sans-serif">
+  <rect width="2576" height="1431" fill="#ffffff"/>
+  <text x="58" y="72" font-size="44" font-weight="700" fill="#1f2433">TWO-MOTOR PID TEST RIG – WIRING DIAGRAM (Wi-Fi VERSION)</text>
+
+  <!-- motor phases -->
+  <g stroke="#2470d8" stroke-width="4">
+    <line x1="354" y1="200" x2="573" y2="200"/><line x1="354" y1="250" x2="573" y2="250"/><line x1="354" y1="300" x2="573" y2="300"/>
+    <line x1="354" y1="1188" x2="573" y2="1188"/><line x1="354" y1="1238" x2="573" y2="1238"/><line x1="354" y1="1288" x2="573" y2="1288"/>
+  </g>
+  <text x="375" y="172" font-size="22" fill="#2470d8">3-phase leads</text>
+  <text x="58" y="1393" font-size="22" fill="#2470d8">Swap any two phases → reverse direction</text>
+
+  <!-- motors -->
+  <g stroke="#1f2433" stroke-width="3" fill="#e5e8ee">
+    <circle cx="242" cy="250" r="110"/><circle cx="242" cy="1238" r="110"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="236" y="242" font-size="38" font-weight="700" fill="#1f2433">A2212</text>
+    <text x="240" y="281" font-size="22" fill="#4b5563">LEFT (CW)</text>
+    <text x="236" y="1230" font-size="38" font-weight="700" fill="#1f2433">A2212</text>
+    <text x="240" y="1269" font-size="22" fill="#4b5563">RIGHT (CCW)</text>
+  </g>
+
+  <!-- battery bus -->
+  <g stroke-width="7" fill="none">
+    <polyline points="479,751 673,751" stroke="#dc2626"/>
+    <line x1="673" y1="343" x2="673" y2="1147" stroke="#dc2626"/>
+    <polyline points="479,794 744,794" stroke="#222222"/>
+    <line x1="744" y1="343" x2="744" y2="1147" stroke="#222222"/>
+  </g>
+  <circle cx="673" cy="751" r="11" fill="#dc2626"/>
+  <circle cx="744" cy="794" r="11" fill="#222222"/>
+  <text x="780" y="743" font-size="24" font-weight="700" fill="#dc2626">+ 16 AWG</text>
+  <text x="780" y="823" font-size="24" font-weight="700" fill="#4b5563">− 16 AWG</text>
+  <text x="780" y="858" font-size="22" fill="#4b5563">Y-split (parallel)</text>
+
+  <!-- signal ground -->
+  <g stroke="#222222" stroke-width="3" fill="none">
+    <polyline points="943,265 1058,265 1058,1250 943,1250"/>
+    <polyline points="1058,772 1290,772"/>
+  </g>
+  <circle cx="1058" cy="772" r="8" fill="#222222"/>
+
+  <!-- PWM -->
+  <g stroke="#e09b1a" stroke-width="4" fill="none">
+    <polyline points="943,213 1115,213 1115,571 1290,571"/>
+    <polyline points="943,1200 1173,1200 1173,658 1290,658"/>
+  </g>
+  <text x="1130" y="556" font-size="22" font-weight="700" fill="#c98500">PWM</text>
+
+  <!-- BEC -->
+  <polyline points="943,311 985,311 985,125 1240,125 1240,872 1290,872" stroke="#9b1b3c" stroke-width="5" fill="none"/>
+  <text x="1258" y="167" font-size="22" font-weight="700" fill="#9b1b3c">5V BEC → VIN</text>
+  <text x="1258" y="197" font-size="20" fill="#9b1b3c">powers the ESP32</text>
+  <line x1="943" y1="1299" x2="988" y2="1299" stroke="#dc2626" stroke-width="3"/>
+  <g stroke="#dc2626" stroke-width="3"><line x1="989" y1="1287" x2="1013" y2="1311"/><line x1="1013" y1="1287" x2="989" y2="1311"/></g>
+  <text x="780" y="1388" font-size="22" fill="#dc2626">5V BEC: leave unconnected</text>
+
+  <!-- ESCs -->
+  <g stroke="#1f2433" stroke-width="3" fill="#f3f4f7">
+    <rect x="573" y="158" width="370" height="185" rx="8"/>
+    <rect x="573" y="1147" width="370" height="185" rx="8"/>
+  </g>
+  <text x="602" y="215" font-size="34" font-weight="700" fill="#1f2433">ESC LEFT</text>
+  <text x="602" y="255" font-size="22" fill="#4b5563">30A, 2–3S</text>
+  <text x="602" y="1203" font-size="34" font-weight="700" fill="#1f2433">ESC RIGHT</text>
+  <text x="602" y="1243" font-size="22" fill="#4b5563">30A, 2–3S</text>
+
+  <!-- LiPo -->
+  <rect x="60" y="675" width="353" height="195" rx="8" fill="#fdf3d7" stroke="#1f2433" stroke-width="3"/>
+  <text x="88" y="732" font-size="34" font-weight="700" fill="#1f2433">LiPo 2S</text>
+  <text x="88" y="775" font-size="22" fill="#4b5563">7.4 V (8.4 V full)</text>
+  <text x="88" y="812" font-size="22" fill="#4b5563">Balance lead: charging only</text>
+  <rect x="417" y="735" width="62" height="76" rx="4" fill="#f0c400" stroke="#1f2433" stroke-width="3"/>
+  <text x="414" y="905" font-size="20" font-weight="700" fill="#4b5563">T-plug</text>
+
+  <!-- ESP32 -->
+  <rect x="1290" y="432" width="411" height="670" rx="8" fill="#e8f0fc" stroke="#1f2433" stroke-width="3"/>
+  <text x="1333" y="492" font-size="34" font-weight="700" fill="#1f2433">ESP32 DevKit</text>
+  <g font-size="24" font-weight="700" fill="#1f2433">
+    <text x="1306" y="579">GPIO25</text><text x="1306" y="665">GPIO26</text>
+    <text x="1306" y="779">GND</text><text x="1306" y="879">VIN (5V)</text>
+    <g text-anchor="end"><text x="1683" y="608">3V3</text><text x="1683" y="693">GND</text>
+    <text x="1683" y="779">GPIO21</text><text x="1683" y="866">GPIO22</text></g>
+  </g>
+  <g stroke="#1a8fbf" stroke-width="5" fill="none" stroke-linecap="round">
+    <path d="M1455,1000 A55,55 0 0 1 1535,1000"/><path d="M1469,1015 A35,35 0 0 1 1521,1015"/>
+  </g>
+  <circle cx="1495" cy="1040" r="7" fill="#1a8fbf"/>
+  <text x="1495" y="1082" font-size="22" font-weight="700" fill="#1a8fbf" text-anchor="middle">Wi-Fi</text>
+
+  <!-- link to computer -->
+  <line x1="1495" y1="1104" x2="1495" y2="1260" stroke="#1a8fbf" stroke-width="4" stroke-dasharray="12 8"/>
+  <text x="1520" y="1172" font-size="22" font-weight="700" fill="#1a8fbf">Wi-Fi – TCP</text>
+  <text x="1520" y="1203" font-size="20" fill="#4b5563">ESP32 runs its own access point</text>
+  <rect x="1340" y="1262" width="311" height="125" rx="8" fill="#f3f4f7" stroke="#1f2433" stroke-width="3"/>
+  <text x="1368" y="1314" font-size="32" font-weight="700" fill="#1f2433">Computer</text>
+  <text x="1368" y="1354" font-size="20" fill="#4b5563">Ground station (over Wi-Fi)</text>
+
+  <!-- IMU wires -->
+  <g stroke-width="3" fill="none">
+    <polyline points="1701,601 1888,601 1888,684 2063,684" stroke="#dc2626"/>
+    <polyline points="1701,687 1860,687 1860,748 2063,748" stroke="#222222"/>
+    <polyline points="1701,773 1830,773 1830,815 2063,815" stroke="#16a34a"/>
+    <polyline points="1701,859 1860,859 1860,881 2063,881" stroke="#8b3fd9"/>
+  </g>
+
+  <!-- MPU6050 -->
+  <rect x="2063" y="532" width="382" height="410" rx="8" fill="#e6f4ea" stroke="#1f2433" stroke-width="3"/>
+  <text x="2090" y="584" font-size="34" font-weight="700" fill="#1f2433">MPU6050</text>
+  <text x="2090" y="620" font-size="22" fill="#4b5563">GY-521 (on the arm)</text>
+  <g font-size="24" font-weight="700" fill="#1f2433">
+    <text x="2078" y="693">VCC</text><text x="2078" y="758">GND</text>
+    <text x="2078" y="824">SDA</text><text x="2078" y="889">SCL</text>
+  </g>
+  <text x="2090" y="926" font-size="20" fill="#4b5563">AD0 open → address 0x68</text>
+
+  <!-- legend -->
+  <rect x="1833" y="1032" width="670" height="356" rx="10" fill="#ffffff" stroke="#d6d9df" stroke-width="2"/>
+  <text x="1862" y="1078" font-size="30" font-weight="700" fill="#1f2433">Legend</text>
+  <g stroke-linecap="butt">
+    <line x1="1862" y1="1120" x2="1947" y2="1120" stroke="#dc2626" stroke-width="7"/>
+    <line x1="1862" y1="1165" x2="1947" y2="1165" stroke="#222222" stroke-width="7"/>
+    <line x1="1862" y1="1210" x2="1947" y2="1210" stroke="#2470d8" stroke-width="4"/>
+    <line x1="1862" y1="1255" x2="1947" y2="1255" stroke="#e09b1a" stroke-width="4"/>
+    <line x1="2190" y1="1120" x2="2275" y2="1120" stroke="#9b1b3c" stroke-width="5"/>
+    <line x1="2190" y1="1165" x2="2275" y2="1165" stroke="#16a34a" stroke-width="3"/>
+    <line x1="2190" y1="1210" x2="2275" y2="1210" stroke="#8b3fd9" stroke-width="3"/>
+    <line x1="2190" y1="1255" x2="2275" y2="1255" stroke="#dc2626" stroke-width="3"/>
+  </g>
+  <g font-size="22" fill="#4b5563">
+    <text x="1967" y="1128">Battery + (power)</text><text x="1967" y="1173">GND / battery −</text>
+    <text x="1967" y="1218">Motor phases</text><text x="1967" y="1263">ESC PWM signal</text>
+    <text x="2295" y="1128">5V BEC → VIN</text><text x="2295" y="1173">SDA</text>
+    <text x="2295" y="1218">SCL</text><text x="2295" y="1263">3.3 V</text>
+  </g>
+  <text x="1862" y="1320" font-size="20" font-weight="700" fill="#1f2433">When uploading over USB, disconnect the BEC wire from VIN.</text>
+  <text x="1862" y="1358" font-size="18" fill="#4b5563">All grounds common · Connect the battery LAST, disconnect it FIRST.</text>
+</svg>
