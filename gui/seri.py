@@ -64,6 +64,7 @@ TAMSAYI = {"t", "durum", "ariza", "hz"}
 class SeriBaglanti(QObject):
     telemetri = Signal(dict)
     kazanc = Signal(float, float, float)
+    pil = Signal(float)                # volt
     cevap = Signal(str, bool, str)     # komut, basarili, neden
     bilgi = Signal(str)
     koptu = Signal(str)
@@ -142,6 +143,8 @@ class SeriBaglanti(QObject):
                 self.kazanc.emit(float(parca[1]), float(parca[2]), float(parca[3]))
             elif tur == "A" and len(parca) >= 3:
                 self.cevap.emit(parca[1], parca[2] == "OK", ",".join(parca[3:]))
+            elif tur == "B" and len(parca) == 2:
+                self.pil.emit(float(parca[1]))
             elif tur == "I":
                 self.bilgi.emit(satir[2:])
         except ValueError:

@@ -74,12 +74,41 @@
   <rect x="417" y="735" width="62" height="76" rx="4" fill="#f0c400" stroke="#1f2433" stroke-width="3"/>
   <text x="414" y="905" font-size="20" font-weight="700" fill="#4b5563">T-plug</text>
 
+  <!-- battery sense divider -->
+  <text x="780" y="935" font-size="20" font-weight="700" fill="#6b7280">Battery sense</text>
+  <polyline points="673,960 820,960" stroke="#dc2626" stroke-width="3" fill="none"/>
+  <circle cx="673" cy="960" r="7" fill="#dc2626"/>
+  <rect x="820" y="952" width="60" height="16" fill="#ffffff" stroke="#1f2433" stroke-width="2.5"/>
+  <text x="824" y="992" font-size="18" fill="#1f2433">100 kΩ</text>
+  <polyline points="880,960 1290,960" stroke="#6b7280" stroke-width="3" fill="none"/>
+  <circle cx="960" cy="960" r="6" fill="#6b7280"/>
+  <polyline points="960,960 960,1000" stroke="#6b7280" stroke-width="3" fill="none"/>
+  <rect x="952" y="1000" width="16" height="50" fill="#ffffff" stroke="#1f2433" stroke-width="2.5"/>
+  <text x="976" y="1032" font-size="18" fill="#1f2433">22 kΩ</text>
+  <polyline points="960,1050 960,1080 1058,1080" stroke="#222222" stroke-width="3" fill="none"/>
+  <circle cx="1058" cy="1080" r="6" fill="#222222"/>
+
+  <!-- ESC signal pull-downs -->
+  <g stroke-width="2.5" fill="none">
+    <polyline points="1145,571 1145,590" stroke="#e09b1a"/><polyline points="1145,624 1145,640" stroke="#222222"/>
+    <polyline points="1205,658 1205,677" stroke="#e09b1a"/><polyline points="1205,711 1205,727" stroke="#222222"/>
+    <g stroke="#222222">
+      <line x1="1133" y1="640" x2="1157" y2="640"/><line x1="1137" y1="646" x2="1153" y2="646"/><line x1="1141" y1="652" x2="1149" y2="652"/>
+      <line x1="1193" y1="727" x2="1217" y2="727"/><line x1="1197" y1="733" x2="1213" y2="733"/><line x1="1201" y1="739" x2="1209" y2="739"/>
+    </g>
+  </g>
+  <rect x="1138" y="590" width="14" height="34" fill="#ffffff" stroke="#1f2433" stroke-width="2.5"/>
+  <rect x="1198" y="677" width="14" height="34" fill="#ffffff" stroke="#1f2433" stroke-width="2.5"/>
+  <circle cx="1145" cy="571" r="5" fill="#e09b1a"/><circle cx="1205" cy="658" r="5" fill="#e09b1a"/>
+  <text x="1068" y="694" font-size="16" fill="#1f2433">10 kΩ</text>
+  <text x="1068" y="714" font-size="16" fill="#1f2433">pull-down</text>
+
   <!-- ESP32 -->
   <rect x="1290" y="432" width="411" height="670" rx="8" fill="#e8f0fc" stroke="#1f2433" stroke-width="3"/>
   <text x="1333" y="492" font-size="34" font-weight="700" fill="#1f2433">ESP32 DevKit</text>
   <g font-size="24" font-weight="700" fill="#1f2433">
     <text x="1306" y="579">GPIO25</text><text x="1306" y="665">GPIO26</text>
-    <text x="1306" y="779">GND</text><text x="1306" y="879">VIN (5V)</text>
+    <text x="1306" y="779">GND</text><text x="1306" y="879">VIN (5V)</text><text x="1306" y="968">GPIO34</text>
     <g text-anchor="end"><text x="1683" y="608">3V3</text><text x="1683" y="693">GND</text>
     <text x="1683" y="779">GPIO21</text><text x="1683" y="866">GPIO22</text></g>
   </g>
@@ -116,7 +145,7 @@
   <text x="2090" y="926" font-size="20" fill="#4b5563">AD0 open → address 0x68</text>
 
   <!-- legend -->
-  <rect x="1833" y="1032" width="670" height="356" rx="10" fill="#ffffff" stroke="#d6d9df" stroke-width="2"/>
+  <rect x="1833" y="1032" width="670" height="368" rx="10" fill="#ffffff" stroke="#d6d9df" stroke-width="2"/>
   <text x="1862" y="1078" font-size="30" font-weight="700" fill="#1f2433">Legend</text>
   <g stroke-linecap="butt">
     <line x1="1862" y1="1120" x2="1947" y2="1120" stroke="#dc2626" stroke-width="7"/>
@@ -136,4 +165,5 @@
   </g>
   <text x="1862" y="1320" font-size="20" font-weight="700" fill="#1f2433">When uploading over USB, disconnect the BEC wire from VIN.</text>
   <text x="1862" y="1358" font-size="18" fill="#4b5563">All grounds common · Connect the battery LAST, disconnect it FIRST.</text>
+  <text x="1862" y="1380" font-size="18" fill="#4b5563">Pull-downs keep the ESCs silent while the ESP32 is off or booting.</text>
 </svg>

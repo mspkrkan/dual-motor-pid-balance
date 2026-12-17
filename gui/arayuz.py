@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QButtonGroup, QCh
 
 import tema as T
 from adim_testi import AdimTesti
-from bilesenler import GazSurgusu, Joystick, SayiKarti, YatisGostergesi, kart, mono, soluk
+from bilesenler import GazSurgusu, Joystick, PilSimgesi, SayiKarti, YatisGostergesi, kart, mono, soluk
 from seri import ALANLAR, BAUD, WIFI, WIFI_AG, SeriBaglanti, gorunen_ad, port_secenekleri
 
 # Bu sinirlar include/config.h ile ayni. Asil denetim ESP32 tarafinda yapilir.
@@ -32,6 +32,12 @@ EN_UZUN_PENCERE_S = 30
 SINYAL_MS = 100         # "buradayim" sinyali araligi (saniyede 10)
 VERI_YOK_S = 0.5
 OK_HIZI = 30.0          # klavye oklariyla hedef aci degisim hizi, derece/s
+# LiPo hucre gerilimi -> kalan yuzde (dinlenme degerleri; yuk altinda gerilim duser, yuzde de dusuk gorunur)
+LIPO_EGRI = ((3.27, 0), (3.61, 5), (3.69, 10), (3.71, 15), (3.73, 20), (3.75, 25), (3.77, 30), (3.79, 35),
+             (3.80, 40), (3.82, 45), (3.84, 50), (3.85, 55), (3.87, 60), (3.91, 65), (3.95, 70), (3.98, 75),
+             (4.02, 80), (4.08, 85), (4.11, 90), (4.15, 95), (4.20, 100))
+PIL_YOK_V = 5.0         # bunun alti: pil takili degil (yalnizca USB)
+PIL_ZAYIF_YUZDE = 20
 KAYIT_DIZINI = Path(__file__).resolve().parent.parent / "kayitlar"
 
 KILITLI, AKTIF, ARIZA_D, TEST, ESC_KAL = 0, 1, 2, 3, 4
@@ -54,6 +60,20 @@ NEDEN = {"kalibrasyon baslamadi": "kalibrasyon başlamadı", "once DISARM": "ön
          "IMU hala yok": "IMU hâlâ okunmuyor", "sadece KILITLI iken": "yalnızca KİLİTLİ iken",
          "gecersiz deger": "geçersiz değer", "MPU6050 yanit vermiyor": "MPU6050 yanıt vermiyor",
          "duzenek hareketli veya sensor okunmuyor": "düzenek hareketli veya sensör okunmuyor"}
+
+
+def pil_durumu(volt):
+    """(hucre sayisi, kalan %) ya da pil takili degilse None. 2S en fazla 8,4 V; 3S en az ~9 V."""
+    if volt < PIL_YOK_V:
+        return None
+    hucre = 3 if volt > 8.8 else 2
+    v = volt / hucre
+    if v <= LIPO_EGRI[0][0]:
+        return hucre, 0.0
+    for (v0, y0), (v1, y1) in zip(LIPO_EGRI, LIPO_EGRI[1:]):
+        if v <= v1:
+            return hucre, y0 + (y1 - y0) * (v - v0) / (v1 - v0)
+    return hucre, 100.0
 
 
 def _sayi(v, basamak, isaret=False):
@@ -95,6 +115,7 @@ class AnaPencere(QMainWindow):
         self.seri = SeriBaglanti()
         self.seri.telemetri.connect(self._telemetri)
         self.seri.kazanc.connect(self._kazanc_geldi)
+        self.seri.pil.connect(self._pil_geldi)
         self.seri.cevap.connect(self._cevap)
         self.seri.bilgi.connect(lambda s: self._log(f"ESP32: {s}"))
         self.seri.koptu.connect(self._koptu)
@@ -103,6 +124,8 @@ class AnaPencere(QMainWindow):
         self.ariza = 0
         self.son = {}
         self.son_veri = None
+        self.pil_v = None
+        self.pil_uyarildi = False
         self.kazanclar = (None, None, None)
         self.tampon = deque(maxlen=EN_UZUN_PENCERE_S * TELEMETRI_HZ + 50)
         self.pencere_s = 10
@@ -181,6 +204,21 @@ class AnaPencere(QMainWindow):
         for w in (self.baglanti_nokta, self.port_kutu, self.port_yazi, self.baglanti_yazi, self.baglan_btn):
             hh.addWidget(w)
         h.addWidget(hap)
+
+        # pil hapi
+        self.pil_hap = QFrame()
+        self.pil_hap.setObjectName("pilHap")
+        self.pil_hap.setFixedWidth(190)          # durum degisince yanindakiler kaymasin
+        ph = QHBoxLayout(self.pil_hap)
+        ph.setContentsMargins(12, 6, 14, 6)
+        ph.setSpacing(10)
+        self.pil_simge = PilSimgesi()
+        self.pil_yuzde = mono("—", 15)
+        self.pil_ayrinti = QLabel()
+        self.pil_ayrinti.setObjectName("soluk")
+        for w in (self.pil_simge, self.pil_yuzde, self.pil_ayrinti):
+            ph.addWidget(w)
+        h.addWidget(self.pil_hap)
 
         # istatistikler
         self.ist = {}
@@ -754,6 +792,7 @@ class AnaPencere(QMainWindow):
         self.port_yazi.setText(gorunen_ad(port))
         self.tampon.clear()
         self.son, self.son_veri, self.durum = {}, None, None
+        self.pil_v, self.pil_uyarildi = None, False
         self._log(f"{gorunen_ad(port)} bağlandı", T.YESIL_ACIK)
         QTimer.singleShot(1500, lambda: self.seri.gonder("GET"))
         self._kontrolleri_guncelle()
@@ -788,10 +827,38 @@ class AnaPencere(QMainWindow):
             self.ist["dongu"].setText(f"{self.son['hz']} Hz")
             self.ist["kalp"].setText(f"{1000 // SINYAL_MS} Hz · {yas:.0f} ms")
             self.ist["kayip"].setText(f"%{_sayi(self._paket_kaybi(), 1)}")
+        self._pil_goster(canli)
         if self.kayit is not None:
             sure = int(time.monotonic() - self.kayit_basla)
             self.kayit_btn.setText(f"●  Kayıt · {sure // 60:02d}:{sure % 60:02d}")
             self.kayit_yazi.setText(f"CSV · {len(self.kayit)} satır")
+
+    def _pil_geldi(self, volt):
+        self.pil_v = round(volt, 2)
+        durum = pil_durumu(volt)
+        zayif = durum is not None and durum[1] < PIL_ZAYIF_YUZDE
+        if zayif and not self.pil_uyarildi:
+            self._log(f"Pil zayıf: %{durum[1]:.0f} ({_sayi(volt, 2)} V). Şarj edin.", T.AMBER)
+        self.pil_uyarildi = zayif or (self.pil_uyarildi and durum is not None and durum[1] < PIL_ZAYIF_YUZDE + 5)
+
+    def _pil_goster(self, canli):
+        durum = pil_durumu(self.pil_v) if canli and self.pil_v is not None else None
+        kenar = T.KENAR
+        if durum is None:
+            self.pil_simge.ayarla(None, T.SOLUK)
+            self.pil_yuzde.setText("—")
+            self.pil_yuzde.setStyleSheet(f"font-family:{T.MONO};font-size:15px;font-weight:700;color:#64748b")
+            self.pil_ayrinti.setText("pil takılı değil" if canli and self.pil_v is not None else "pil")
+        else:
+            hucre, yuzde = durum
+            renk = T.KIRMIZI_ACIK if yuzde < PIL_ZAYIF_YUZDE else T.AMBER if yuzde < 40 else T.YESIL_ACIK
+            if yuzde < PIL_ZAYIF_YUZDE:
+                kenar = "#7f1d1d"
+            self.pil_simge.ayarla(yuzde, renk)
+            self.pil_yuzde.setText(f"%{yuzde:.0f}")
+            self.pil_yuzde.setStyleSheet(f"font-family:{T.MONO};font-size:15px;font-weight:700;color:{renk}")
+            self.pil_ayrinti.setText(f"{_sayi(self.pil_v, 2)} V · {hucre}S")
+        self.pil_hap.setStyleSheet(f"QFrame#pilHap{{background:{T.KART};border:1px solid {kenar};border-radius:10px}}")
 
     def _paket_kaybi(self):
         """Son 10 s'de beklenen (50/s) ve gelen satir sayisindan."""
@@ -810,7 +877,7 @@ class AnaPencere(QMainWindow):
         self.son, self.son_veri = d, time.monotonic()
         self.tampon.append((d["t"], d["hedef"], d["aci"], d["hiz"], d["sol"], d["sag"], d["p"], d["i"], d["d"]))
         if self.kayit is not None:
-            self.kayit.append([d[k] for k in ALANLAR] + list(self.kazanclar))
+            self.kayit.append([d[k] for k in ALANLAR] + list(self.kazanclar) + [self.pil_v])
         if d["durum"] != self.durum or (d["durum"] == ARIZA_D and d["ariza"] != self.ariza):
             self._durum_degisti(d["durum"], d["ariza"])
         if self.adim:
@@ -1106,7 +1173,7 @@ class AnaPencere(QMainWindow):
             w = csv.writer(f)
             w.writerow(["zaman_ms", "hedef_derece", "aci_derece", "hiz_derece_s", "sol_motor_yuzde",
                         "sag_motor_yuzde", "P", "I", "D", "durum", "ariza", "dongu_hz", "taban_gaz_yuzde",
-                        "Kp", "Ki", "Kd"])
+                        "Kp", "Ki", "Kd", "pil_volt"])
             w.writerows(veri)
         self._log(f"Kaydedildi: {Path(yol).name} ({len(veri)} satır)", T.YESIL_ACIK)
 

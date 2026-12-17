@@ -161,6 +161,9 @@ void setup() {
   iletisimBaslat();
 
   escTamam = escBaslat(PIN_ESC_SOL, PIN_ESC_SAG, ESC_HZ, ESC_MIN_US);
+#if PIL_OLCUM
+  analogSetPinAttenuation(PIN_PIL, ADC_11db);   // 0-3,1 V aralik
+#endif
 
   pref.begin("pidfc", false);
   kp = pref.getFloat("kp", KP_VARSAYILAN);
@@ -251,5 +254,12 @@ void loop() {
     yaz("D,%lu,%.2f,%.2f,%.1f,%.1f,%.1f,%.2f,%.2f,%.2f,%u,%u,%lu,%.1f\n",
                   (unsigned long)millis(), hedef, aci, hiz, mSol, mSag, pT, iT, dT,
                   durum, ariza, (unsigned long)olculenHz, tabanGaz);
+#if PIL_OLCUM
+    // B,pil_volt: saniyede 2 kez, suzulmus
+    static float pilV = -1; static uint8_t pilSay = 0;
+    float v = analogReadMilliVolts(PIN_PIL) * 0.001f * (PIL_UST_KOHM + PIL_ALT_KOHM) / PIL_ALT_KOHM * PIL_KAL;
+    pilV = pilV < 0 ? v : pilV + 0.1f * (v - pilV);  // ~0,2 s zaman sabiti
+    if (++pilSay >= TELEMETRI_HZ / 2) { pilSay = 0; yaz("B,%.2f\n", pilV); }
+#endif
   }
 }

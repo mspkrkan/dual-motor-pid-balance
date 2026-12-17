@@ -271,3 +271,33 @@ class YatisGostergesi(QWidget):
         p.setPen(QPen(QColor(T.KART), 2))
         p.setBrush(QColor("#f1f5f9"))
         p.drawEllipse(QPointF(cx, cy), 7, 7)
+
+
+class PilSimgesi(QWidget):
+    """Doluluga gore dolan ve renk degistiren pil cizimi. yuzde None ise bos/soluk cizilir."""
+
+    def __init__(self):
+        super().__init__()
+        self.setFixedSize(34, 18)
+        self.yuzde = None
+        self.renk = T.SOLUK
+
+    def ayarla(self, yuzde, renk):
+        if (yuzde, renk) != (self.yuzde, self.renk):
+            self.yuzde, self.renk = yuzde, renk
+            self.update()
+
+    def paintEvent(self, e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        govde = QRectF(1, 1, 28, 16)
+        p.setPen(QPen(QColor(self.renk if self.yuzde is not None else "#475569"), 1.6))
+        p.setBrush(Qt.NoBrush)
+        p.drawRoundedRect(govde, 3.5, 3.5)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(self.renk if self.yuzde is not None else "#475569"))
+        p.drawRoundedRect(QRectF(30.5, 6, 2.5, 6), 1, 1)            # kutup
+        if self.yuzde is not None:
+            dolu = max(0.0, min(100.0, self.yuzde)) / 100 * 24
+            if dolu > 0.5:
+                p.drawRoundedRect(QRectF(3, 3, dolu, 12), 2, 2)

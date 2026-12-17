@@ -5,6 +5,13 @@
 #define PIN_SDA       21
 #define PIN_SCL       22
 
+// ---------- Pil gerilimi (pil + -> 100k -> PIN_PIL -> 22k -> GND) ----------
+#define PIL_OLCUM     1      // 0: bolucu takili degil
+#define PIN_PIL       34     // ADC1 olmali: WiFi acikken ADC2 pinleri okunamaz
+#define PIL_UST_KOHM  100.0f // pil + ile PIN_PIL arasi
+#define PIL_ALT_KOHM  22.0f  // PIN_PIL ile GND arasi (3S'de bile pin 2,3 V'u gecmez)
+#define PIL_KAL       1.000f // multimetreyle karsilastirip ince ayar: gercek / okunan
+
 // ---------- Seri haberlesme ----------
 #define SERI_BAUD     460800 // arayuz ile ayni olmali (gui/seri.py)
 #define TELEMETRI_HZ  50     // ESP32 -> bilgisayar veri hizi

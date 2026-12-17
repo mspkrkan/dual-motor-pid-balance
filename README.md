@@ -19,7 +19,8 @@ ground station for live telemetry, gain tuning and step-response measurement.
 | MPU6050 roll measurement | Verified on hardware (noise ≈ ±0.05°, no drift) |
 | Serial protocol, safety logic, 250 Hz loop | Verified on hardware |
 | PID control on the physical rig | Verified on a 2S LiPo; tuned to Kp 0.5 / Ki 0.2 / Kd 0.08 at 20 % base throttle (±15° steps: overshoot under 10 %, steady-state error under 1°) |
-| Wi-Fi link | Implemented and tested against a simulated ESP32; not yet tested on hardware |
+| Wi-Fi link | Firmware runs on hardware (250 Hz loop with Wi-Fi on); ground-station link tested against a simulated ESP32 |
+| Battery monitor | Implemented; not yet verified on hardware |
 
 ## Features
 
@@ -75,6 +76,15 @@ over TCP at `192.168.4.1:3333`. USB keeps working alongside it.
 2. Upload, then join the `PID-Denge` network from the computer.
 3. In the ground station pick **WiFi · PID-Denge** in the port list and connect.
 
+**Battery monitor.** A 100 kΩ / 22 kΩ divider from battery + to GPIO34 (an ADC1 pin: ADC2 cannot be read while
+Wi-Fi is on) lets the ground station show the remaining charge, voltage and cell count (2S/3S detected
+automatically). No BMS is needed. The percentage comes from a resting LiPo discharge curve, so it reads low while
+the motors draw current. If it disagrees with a multimeter, set `PIL_KAL` in [include/config.h](include/config.h).
+
+**ESC signal pull-downs.** A 10 kΩ resistor from each ESC signal line (GPIO25, GPIO26) to GND keeps the line low
+while the ESP32 is unpowered or booting. Without them, a floating signal wire can pick up noise that an ESC reads
+as throttle.
+
 To run without the USB cable, power the ESP32 from one ESC's BEC: its 5 V (red) to `VIN`, ground to `GND`.
 Connect the red wire of **one** BEC only; leave the other ESC's red wire unconnected.
 
@@ -99,6 +109,7 @@ ESP32 → PC
   - fault: 0 none, 1 IMU missing, 2 link lost, 3 angle limit exceeded
 - `G,kp,ki,kd` current gains
 - `A,command,OK` or `A,command,HATA,reason` command reply
+- `B,volts` battery voltage, twice a second
 - `I,text` info message
 
 PC → ESP32
